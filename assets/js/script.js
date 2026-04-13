@@ -1,101 +1,84 @@
 /*
-Starter da Aula 4
+Starter da Aula 4 — completo
 
-Construa a logica do zero, seguindo o EXERCICIO.md.
-
-Ordem sugerida:
+Ordem implementada:
 1. Selecionar os elementos do DOM.
 2. Criar a funcao validateTitle(title).
 3. Criar o array items e o contador nextId.
 4. Criar a funcao createStudyItem(item).
 5. Tratar o submit do formulario.
 6. Tratar o click da lista para remover itens com delegacao.
-
-Meta da aula:
-- formulario
-- lista dinamica
-- validacao simples
-- uso de dataset
-- delegacao de eventos
+7. Consumo de API + recarregar última busca.
 */
 
-//array para itens
-//contador simples para gerenciar ids únicos
+// ─── Estado global ────────────────────────────────────────────
 const items = [];
-let nextId = 1;
-let lastUserId = "";
+let nextId    = 1;
+let lastUserId = "";          
 
-
-//Utilizamos selector do DOM para localicar os elementos principais da pagina
-
-const form = document.getElementById("study-form");
-const input = document.getElementById("study-input");
+// ─── Seletores do DOM ─────────────────────────────────────────
+const form     = document.getElementById("study-form");
+const input    = document.getElementById("study-input");
 const feedback = document.getElementById("feedback");
 
-const apiForm = document.getElementById("api-form");
-const apiUserIdInput = document.getElementById("api-user-id");
-const apiFeedback = document.getElementById("api-feedback");
-const statusMessage = document.getElementById("status-message");
-const reloadButton = document.getElementById("reload-button");
-const apiSubmitButton = apiForm.querySelector('button[type="submit]"');
-
-const list = document.getElementById("study-list");
-const empetyState = document.getElementById("empty-state");
+const apiForm         = document.getElementById("api-form");
+const apiUserIdInput  = document.getElementById("api-user-id");
+const apiFeedback     = document.getElementById("api-feedback");
+const statusMessage   = document.getElementById("status-message");
+const reloadButton    = document.getElementById("reload-button");
 
 
+const apiSubmitButton = apiForm.querySelector('button[type="submit"]');
 
-//funcoes utilitarias, para separar pequenas responsabilidades
+const list       = document.getElementById("study-list");
+const emptyState = document.getElementById("empty-state");
 
-//mostra a mensagem para o usuário, aplicado variação visual de sucesso ou erro quando necessário.
-function setFeedback(message, type = ""){
+// ─── Utilitários de feedback ──────────────────────────────────
+
+function setFeedback(message, type = "") {
     feedback.textContent = message;
-    feedback.classList = "feedback";
-    if(type){
-        feedback.classList.add(`feedback--${type}`);
-    }
+    feedback.className   = "feedback";
+    if (type) feedback.classList.add(`feedback--${type}`);
 }
 
-function setApiFeedback(message, type=""){
+function setApiFeedback(message, type = "") {
     apiFeedback.textContent = message;
-    apiFeedback.className = "feedback"
-    if(type){
-        apiFeedback.classList.add(`feedback--${type}`);
-    }
+    apiFeedback.className   = "feedback";
+    if (type) apiFeedback.classList.add(`feedback--${type}`);
 }
 
-//retorna mensagem de erro se o titulo for invalido
-//ou retorna string vazia quando estiver tudo certo
-function validateTitle(title){
-    if(title.length === 0){
-        return "Digite uma atividade";
-    }
-    if(title.length < 3){
-        return "Use pelo menos 3 caracteres";
-    }
+function setStatusMessage(message) {
+    statusMessage.textContent = message;
+}
+
+// ─── Validação ────────────────────────────────────────────────
+
+function validateTitle(title) {
+    if (title.length === 0) return "Digite uma atividade";
+    if (title.length < 3)   return "Use pelo menos 3 caracteres";
     return "";
 }
 
-function setApiLoading(isLoading){
-    apiSubmitButton.disabled = isLoading;
-    reloadButton.disabled = isLoading;
-    apiUserIdInput.disabled = isLoading;
+// ─── Estado de carregamento da API ────────────────────────────
 
-    apiSubmitButton.textContent = isLoading ? "Buscando..." : "Buscar Sugestões";
-    reloadButton.textContent = isLoading ? "Atualizando..." : "Recarregar última busca";
+function setApiLoading(isLoading) {
+    apiSubmitButton.disabled = isLoading;
+    reloadButton.disabled    = isLoading;
+    apiUserIdInput.disabled  = isLoading;
+
+    apiSubmitButton.textContent = isLoading ? "Buscando..."     : "Buscar Sugestões";
+    reloadButton.textContent    = isLoading ? "Atualizando..." : "Recarregar última busca";
 }
 
-/*
-createStudyItem
--tranforma um item do array em um elemento de <li>
--salva o id em dataset para descobirmos depois qual o item a se remover
-*/
-function createStudyItem(item){
+// ─── Criação de elemento <li> ─────────────────────────────────
+
+function createStudyItem(item) {
     const li = document.createElement("li");
-    li.className = "study-item";
+    li.className  = "study-item";
     li.dataset.id = String(item.id);
 
     const title = document.createElement("p");
-    title.className = "study-item__title";
+    title.className   = "study-item__title";
     title.textContent = item.title;
 
     const content = document.createElement("div");
@@ -105,23 +88,23 @@ function createStudyItem(item){
     top.className = "study-item__top";
 
     const badge = document.createElement("span");
-    badge.className = item.source === "api" ? "badge badge--api" : "badge badge--manual"
+    badge.className   = item.source === "api" ? "badge badge--api" : "badge badge--manual";
     badge.textContent = item.source === "api" ? "API" : "Manual";
 
     const meta = document.createElement("p");
     meta.className = "study-item__meta";
 
-    if(item.source === "api"){
-        const statusLabel = item.completed ? "concluida" : "pendente";
-        meta.textContent = `Sugestão remota | userId: ${item.userId} | ${statusLabel}`
-    }else{
+    if (item.source === "api") {
+        const statusLabel = item.completed ? "concluída" : "pendente";
+        meta.textContent  = `Sugestão remota | userId: ${item.userId} | ${statusLabel}`;
+    } else {
         meta.textContent = "Item criado manualmente";
     }
 
     const removeButton = document.createElement("button");
-    removeButton.type = "button";
-    removeButton.className = "btn btn--danger";
-    removeButton.textContent = "Remover";
+    removeButton.type           = "button";
+    removeButton.className      = "btn btn--danger";
+    removeButton.textContent    = "Remover";
     removeButton.dataset.action = "remove";
 
     top.append(title, badge);
@@ -131,98 +114,148 @@ function createStudyItem(item){
     return li;
 }
 
-//renderização, atualiza a tela com base no array items.
-function renderList(){
+// ─── Renderização ─────────────────────────────────────────────
+
+function renderList() {
     list.replaceChildren();
 
-    if(items.length === 0){
-        empetyState.hidden = false;
-        renderList;
+    if (items.length === 0) {
+        emptyState.hidden = false;
+        return; 
     }
 
-    empetyState.hidden = true;
+    emptyState.hidden = true;
 
-    items.forEach((item) =>{
+    items.forEach((item) => {
         list.appendChild(createStudyItem(item));
     });
 }
 
-//trabalhar o eventos
-//reagir ao formulario e aos cliques
+// ─── Formulário manual ────────────────────────────────────────
 
-/*
-handleFormSubmit
-impede o recarregamento
-le o texto do input
-valida
-adicionar novo item no array
-limapar e redesenhar a lista
-*/
-
-function handleFormSubmit(event){
+function handleFormSubmit(event) {
     event.preventDefault();
 
-    const title = input.value.trim();
+    const title        = input.value.trim();
     const errorMessage = validateTitle(title);
 
-    if(errorMessage){
+    if (errorMessage) {
         setFeedback(errorMessage, "error");
+        return; 
     }
 
     items.unshift({
-        id: nextId,
-        title
+        id:     nextId++,
+        title,
+        source: "manual"  
     });
 
-    nextId++;
     form.reset();
     input.focus();
-    setFeedback("Item adicionado com sucesso", "sucess");
+    setFeedback("Item adicionado com sucesso!", "success");
     renderList();
 }
 
-/*
-handleListClick
---usa delegacao para ouvir todos os botoes de remover com um unico listener
---descobre o item clicado pela data-id salvo no <li>
-*/
+// ─── Delegação de clique na lista (remover) ───────────────────
 
-function handleListClick(event){
+function handleListClick(event) {
     const button = event.target.closest("button[data-action]");
-
-    if(!button){
-        return;
-    }
+    if (!button) return;
 
     const itemElement = button.closest(".study-item");
+    if (!itemElement) return;
 
-    if(!itemElement){
-        return;
-    }
-
-    const id = Number(itemElement.dataset.id);
+    const id    = Number(itemElement.dataset.id);
     const index = items.findIndex((item) => item.id === id);
+    if (index === -1) return;
 
-    if(index === -1){
-        return;
-    }
-
-    const removeTitle = items[index].title;
+    const removedTitle = items[index].title;
     items.splice(index, 1);
-    setFeedback(`Item removido: ${removeTitle} .`, "sucess");
+    setFeedback(`Item removido: ${removedTitle}.`, "success");
     renderList();
 }
 
+// ─── Consumo de API ───────────────────────────────────────────
 
-//ligar os eventos e primeira renderização
+async function fetchSuggestions(userId) {
+    setApiLoading(true);
+    setApiFeedback("Carregando sugestões da API...");
+    setStatusMessage("");
+
+    const url = userId
+        ? `https://jsonplaceholder.typicode.com/todos?userId=${userId}`
+        : "https://jsonplaceholder.typicode.com/todos";
+
+    try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error(`Erro ${response.status}: ${response.statusText}`);
+        }
+
+        const todos = await response.json();
+
+        if (todos.length === 0) {
+            setApiFeedback("Nenhuma sugestão encontrada para este userId.", "error");
+            return;
+        }
+
+        todos.forEach((todo) => {
+            items.unshift({
+                id:        nextId++,
+                title:     todo.title,
+                source:    "api",
+                userId:    todo.userId,
+                completed: todo.completed
+            });
+        });
+
+        setApiFeedback(`${todos.length} sugestão(ões) adicionada(s)!`, "success");
+        setStatusMessage(`Última busca: userId="${userId || "todos"}"`);
+        renderList();
+
+    } catch (error) {
+        setApiFeedback(`Erro ao buscar dados: ${error.message}`, "error");
+        console.error(error);
+    } finally {
+        setApiLoading(false);
+    }
+}
+
+// ─── Submit do formulário de API ──────────────────────────────
+
+function handleApiFormSubmit(event) {
+    event.preventDefault();
+
+    const userId = apiUserIdInput.value.trim();
+    lastUserId   = userId;   // salva para o reload
+    apiForm.dataset.searched = "true";
+
+    fetchSuggestions(userId);
+}
+
+// ─── Recarregar última busca ──────────────────────────────────
+
+function handleReload() {
+    if (!apiForm.dataset.searched) {
+        setApiFeedback("Nenhuma busca realizada ainda.", "error");
+        return;
+    }
+    fetchSuggestions(lastUserId);
+}
+
+// ─── Ligar eventos ────────────────────────────────────────────
+
 form.addEventListener("submit", handleFormSubmit);
-list.addEventListener("click", handleListClick);
+list.addEventListener("click",  handleListClick);
+apiForm.addEventListener("submit", handleApiFormSubmit);
+reloadButton.addEventListener("click", handleReload);
 
-input.addEventListener("input", () =>{
-    if(feedback.classList.contains("feedback--error")){
+input.addEventListener("input", () => {
+    if (feedback.classList.contains("feedback--error")) {
         setFeedback("");
     }
 });
 
+// ─── Primeira renderização ────────────────────────────────────
 renderList();
-
